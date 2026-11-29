@@ -44,6 +44,7 @@ level2 () {
     "$PY" paper3/code/band_rates.py $S34/records oh002_16=0.341648129 lm070oh002_16=0.341648129 sw090_16=0.242064407 \
         lm090_16=0.242064407 sw095e1_16=0.174895587 lm095_16=0.174895587 > figures/band_rates.txt
     cat figures/band_rates.txt
+    "$PY" paper3/code/plot_local_rate.py figures > /dev/null                                               # Fig. 2
     diff -q <(tr -d '\r' < $S34/band_rates.txt) figures/band_rates.txt > /dev/null && echo "(identical to the stored output)" || echo "(DIFFERS from the stored output)"
     echo "-- decompositions over 0.01 < a <= 0.05 R0 (stored result):"
     sed -n '/^| lm090_16 | 5.73/,/^| lm095_16 | 7.89/p' $S34/README.md

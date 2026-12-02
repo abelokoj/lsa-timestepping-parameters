@@ -21,10 +21,10 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.ticker import ScalarFormatter
 
-# : Default output directory, resolved relative to THIS file rather than the caller's working directory, so scripts run from anywhere.
+#: Default output directory, resolved relative to THIS file rather than the caller's working directory, so scripts run from anywhere.
 FIGDIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "figs")
 
-# : Companion directory for saved figure data, resolved the same way.
+#: Companion directory for saved figure data, resolved the same way.
 DATADIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 
 FORMATS = ("png", "pdf", "svg")
@@ -33,7 +33,11 @@ FORMATS = ("png", "pdf", "svg")
 # ----------------------------------------------------------------------
 # Colour cycle
 # ----------------------------------------------------------------------
-# : House palette, ordered so that the earliest slots stay distinguishable both in normal vision and under deuteranopia, and so that faint colours appear late. A single-series plot therefore receives #009AFA, which is more decisive than matplotlib's muted default and clears the 3:1 contrast threshold a thin line on white requires. : : The order was chosen by measurement rather than taste: perceptual distance in CIE Lab, computed both normally and through a deuteranopia simulation, with colours below 3:1 contrast against white penalised. The order follows from two constraints. Red (#FF0000) and olive (#AC8E18) are almost indistinguishable to a deuteranope (color blindness) at dE 2.2, so they are placed far apart. The three blues, two oranges and two cyans in the original list are likewise separated, since adjacent near-duplicates are what render a legend unreadable. : : Green occupies slot 2, immediately after red. Under simulated deuteranopia this reduces the worst-case separation among the leading entries: measured values are dE 170.5, 77.1, 46.1, 42.6 and 41.3 for two through six series respectively, falling to 22.9 at seven series, which is at the approximate collision threshold of 22. The ordering therefore remains workable through six series, but a figure whose argument depends on distinguishing two particular curves should carry markers or dash patterns rather than relying on hue alone.
+#: House palette, ordered so that the earliest slots stay distinguishable both in normal vision and under deuteranopia, and so that faint colours appear late. A single-series plot therefore receives #009AFA, which is more decisive than matplotlib's muted default and clears the 3:1 contrast threshold a thin line on white requires.
+#:
+#: The order was chosen by measurement rather than taste: perceptual distance in CIE Lab, computed both normally and through a deuteranopia simulation, with colours below 3:1 contrast against white penalised. The order follows from two constraints. Red (#FF0000) and olive (#AC8E18) are almost indistinguishable to a deuteranope (color blindness) at dE 2.2, so they are placed far apart. The three blues, two oranges and two cyans in the original list are likewise separated, since adjacent near-duplicates are what render a legend unreadable.
+#:
+#: Green occupies slot 2, immediately after red. Under simulated deuteranopia this reduces the worst-case separation among the leading entries: measured values are dE 170.5, 77.1, 46.1, 42.6 and 41.3 for two through six series respectively, falling to 22.9 at seven series, which is at the approximate collision threshold of 22. The ordering therefore remains workable through six series, but a figure whose argument depends on distinguishing two particular curves should carry markers or dash patterns rather than relying on hue alone.
 PALETTE = [
     "#009AFA",          # azure          3.00:1
     "#FF0000",          # red            4.00:1
@@ -53,10 +57,7 @@ PALETTE = [
     "skyblue",          # #87ceeb        1.74:1  faint
 ]
 
-#: Gridlines are off by default, because a figure with ticks inward on all four sides and minor ticks already carries the reference marks a reader needs, and a dashed grid behind several curves competes with the data at single-column width. To restore the former dashed grid in every figure, set this to True; the grid.* style keys below are kept unchanged so that re-enabling reproduces the exact former look. Scripts that draw a grid explicitly (benchmark_jvp.py) read this same switch, and scripts that call ax.grid(False) on contour or schematic panels keep doing so, so that those stay clean when the grid is re-enabled.
-SHOW_GRID = False  # set True to restore the dashed grid in every figure
-
-# : Line styles cycled alongside colour once a plot carries many series. Beyond roughly six or seven saturated hues, colour alone cannot keep series distinct under colour-blind vision or in greyscale print: at eight colours the closest pair here falls to dE 4.4 under deuteranopia. Style carries the distinction colour can no longer carry.
+#: Line styles cycled alongside colour once a plot carries many series. Beyond roughly six or seven saturated hues, colour alone cannot keep series distinct under colour-blind vision or in greyscale print: at eight colours the closest pair here falls to dE 4.4 under deuteranopia. Style carries the distinction colour can no longer carry.
 LINESTYLES = ["-", "--", "-.", ":"]
 
 
@@ -72,8 +73,10 @@ def apply_style():
         "axes.formatter.use_mathtext": True,
         "axes.unicode_minus": False,
 
-        "font.size": 10, "axes.labelsize": 11, "legend.fontsize": 9,
-        "xtick.labelsize": 10, "ytick.labelsize": 10,
+        # axes.titlesize is set explicitly rather than left at matplotlib's default of "large", which resolves to 1.2 times font.size and therefore drifts whenever the base size changes.
+        "font.size": 10, "axes.titlesize": 11, "axes.labelsize": 9,
+        "legend.fontsize": 7.5,
+        "xtick.labelsize": 9, "ytick.labelsize": 9,
 
         # A 1.0 pt data line reads cleanly at single-column width without curves bleeding together where they overlap, while the thinner frame keeps the box from competing with the data.
         "axes.linewidth": 0.8, "lines.linewidth": 1.0,
@@ -82,8 +85,8 @@ def apply_style():
         "figure.dpi": 600, "savefig.dpi": 600, "savefig.bbox": "tight",
 
         # Alpha stays at 1.0 so grid.color is the rendered colour. Compositing a grey at partial opacity against white lightens it, which makes the requested value and the perceived value disagree.
-        # Whether the grid is drawn is governed by the SHOW_GRID switch near the top of this module; the style of the grid is kept here so that switching it back on restores the former look exactly.
-        "axes.grid": SHOW_GRID, "grid.linestyle": "--",
+        # Grid off by the author's choice (2026-11-17); inward ticks on all four sides carry the scale instead.
+        "axes.grid": False, "grid.linestyle": "--",
         "grid.color": "0.5", "grid.linewidth": 0.5, "grid.alpha": 1.0,
 
         # Ticks point INTO the axes and appear on all four sides. Note that xtick.direction governs both major and minor ticks; there is no xtick.minor.direction rcParam, and setting one raises a KeyError. Axes3D ignores these entirely, which is correct, since MATLAB draws three-dimensional ticks outward too.
@@ -159,16 +162,16 @@ def savefig_all(fig, basename, outdir=None, formats=FORMATS, close=False,
 # ----------------------------------------------------------------------
 # Three-dimensional conventions, matched to MATLAB
 # ----------------------------------------------------------------------
-# : Solution surfaces: blue through cyan, green, yellow, to red.
+#: Solution surfaces: blue through cyan, green, yellow, to red.
 SURFACE_CMAP = "jet"
 
-# : Error surfaces: cyan to magenta. MATLAB's "cool", identical here.
+#: Error surfaces: cyan to magenta. MATLAB's "cool", identical here.
 ERROR_CMAP = "cool"
 
-# : MATLAB's default 3-D camera, view(-37.5, 30), as (elevation, azimuth).
+#: MATLAB's default 3-D camera, view(-37.5, 30), as (elevation, azimuth).
 VIEW_ELEV, VIEW_AZIM = 30, -37.5
 
-# : Tested pairing. Higher zoom collides the z-axis labels with the colorbar.
+#: Tested pairing. Higher zoom collides the z-axis labels with the colorbar.
 SURFACE_ZOOM, COLORBAR_PAD = 1.15, 0.22
 
 
@@ -205,18 +208,21 @@ def surface(fig, ax, X, Y, Z, zlabel="", cmap=None, colorbar=True):
 # ----------------------------------------------------------------------
 # Panel labels
 # ----------------------------------------------------------------------
-def subcaption(ax, text, y=1.02):
+def subcaption(ax, text, y=1.02, **kwargs):
     """Place a panel label such as "(a) TDCNCS" ABOVE the axis.
 
     For 2-D axes this routes through set_title, so the label inherits the usual title spacing and cannot collide with the frame. For 3-D axes it is placed manually, because Axes3D positions titles poorly and its text() signature differs from the 2-D one.
 
     The clamp on y keeps labels above the box even when a caller passes a negative offset left over from a layout that put them below.
+
+    Size is taken from the axes.titlesize rcParam rather than fixed here, so panel labels track the rest of the style. A hard-coded size would silently override any change to that rcParam. Pass fontsize explicitly to override for one panel.
     """
+    kwargs.setdefault("fontsize", plt.rcParams["axes.titlesize"])
     if hasattr(ax, "get_zlim"):
         ax.text2D(0.5, max(y, 1.0), text, transform=ax.transAxes,
-                  ha="center", va="bottom", fontsize=10)
+                  ha="center", va="bottom", **kwargs)
     else:
-        ax.set_title(text, fontsize=10, pad=6)
+        ax.set_title(text, pad=6, **kwargs)
 
 
 def tight_limits(ax, x, y=None, pad_y=0.0):
